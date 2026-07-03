@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trip Split • WhatsApp Automation</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&amp;family=Poppins:wght@500;600&amp;display=swap');
+        
+        :root {
+            --primary: #6366f1;
+        }
+        
+        body {
+            font-family: 'Inter', system_ui, sans-serif;
+        }
+        
+        .font-display {
+            font-family: 'Poppins', system_ui, sans-serif;
+        }
+
+        .participant-row {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .glass {
+            background: rgba(255,255,255, 0.95);
+            backdrop-filter: blur(20px);
+        }
+
+        .section-header {
+            font-weight: 600;
+            letter-spacing: -.025em;
+        }
+
+        .stat-value {
+            font-weight: 700;
+            line-height: 1;
+        }
+
+        .whatsapp-btn {
+            transition: all 0.3s cubic-bezier(0.4, 0.0, 0.2, 1);
+        }
+
+        .whatsapp-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgb(37 99 235 / 0.2), 0 4px 6px -4px rgb(37 99 235 / 0.2);
+        }
+
+        .qr-preview {
+            max-height: 180px;
+            box-shadow: 0 10px 10px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+        }
+
+        .nav-active {
+            color: #6366f1;
+            font-weight: 600;
+        }
+
+        .metric-card {
+            transition: transform .2s ease;
+        }
+    </style>
+</head>
+<body class="bg-zinc-950 text-zinc-200">
+    <!-- Navbar -->
+    <nav class="border-b border-zinc-800 bg-zinc-900">
+        <div class="max-w-screen-xl mx-auto">
+            <div class="px-8 py-5 flex items-center justify-between">
+                <div class="flex items-center gap-x-3">
+                    <div class="w-10 h-10 bg-indigo-600 flex items-center justify-center rounded-2xl">
+                        <i class="fa-solid fa-plane text-white text-3xl"></i>
+                    </div>
+                    <div>
+                        <span class="font-display text-3xl font-bold tracking-tighter">TripSplit</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-x-2 text-sm">
+                    <div class="px-3 py-1.5 bg-zinc-900 border border-zinc-700 rounded-3xl flex items-center gap-x-2 text-xs">
+                        <div class="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></div>
+                        <span class="font-medium">Connected to WhatsApp</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-screen-xl mx-auto px-8 pt-8 pb-16">
+        
+        <!-- Header -->
+        <div class="flex items-end justify-between mb-8">
+            <div>
+                <h1 class="font-display text-5xl font-bold tracking-tighter">Trip Split Automation</h1>
+                <p class="mt-2 text-xl text-zinc-400">Send payment QR codes instantly via WhatsApp</p>
+            </div>
+            
+            <div class="flex items-center gap-x-3">
+                <button onclick="resetAll()" 
+                        class="px-5 py-2.5 flex items-center gap-x-2 text-sm font-semibold border border-zinc-700 hover:bg-zinc-900 transition-colors px-4 rounded-3xl">
+                    <i class="fa-solid fa-redo mr-2"></i>
+                    <span>Reset All</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- Left: Participants -->
+            <div class="lg:col-span-7 bg-zinc-900 border border-zinc-700 shadow-inner rounded-3xl p-1">
+                <div class="px-6 pt-6 pb-4">
+                    <div class="flex items-center justify-between mb-5">
+                        <div>
+                            <span class="section-header text-2xl">Participants</span>
+                            <span id="participant-count" 
+                                  class="ml-3 px-3 py-1 text-xs font-semibold rounded-3xl bg-zinc-800 text-zinc-400">0 / 15+</span>
+                        </div>
+                        
+                        <button onclick="showAddModal()" 
+                                class="flex items-center justify-center gap-x-2 px-4 h-10 transition-all text-sm bg-white text-zinc-900 hover:bg-zinc-100 font-semibold px-5 rounded-3xl text-center">
+                            <i class="fa-solid fa-user-plus mr-2"></i>
+                            <span class="font-semibold">Add Person</span>
+                        </button>
+                    </div>
+                    
+                    <!-- Participants Table -->
+                    <div class="max-h-[400px] overflow-auto rounded-2xl border border-zinc-700 bg-zinc-900">
+                        <table class="min-w-full divide-y divide-zinc-700">
+                            <thead class="bg-zinc-800 sticky top-0">
+                                <tr>
+                                    <th class="px-5 py-3.5 text-left text-xs font-semibold text-zinc-400">Name</th>
+                                    <th class="px-5 py-3.5 text-left text-xs font-semibold text-zinc-400">Phone</th>
+                                    <th class="px-5 py-3.5 text-left text-xs font-semibold text-zinc-400">Amount</th>
+                                    <th class="px-4 py-3.5 w-12"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="participants-table" class="divide-y divide-zinc-700 text-sm">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="flex items-center justify-between px-1 mt-3 text-xs">
+                        <div class="text-zinc-400">
+                            Supports <span class="font-semibold text-emerald-300">unlimited</span> participants
+                        </div>
+                        <div id="total-amount" class="font-bold text-emerald-300 text-lg">₹0.00</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Right: QR Upload & Action -->
+            <div class="lg:col-span-5 bg-zinc-900 border border-zinc-700 shadow-inner rounded-3xl p-1">
+                <div class="px-6 pt-6 pb-5">
+                    <div class="mb-4">
+                        <span class="section-header text-2xl">Payment QR Code</span>
+                    </div>
+                    
+                    <!-- QR Upload Zone -->
+                    <div id="qr-upload-zone"
+                         onclick="document.getElementById('qr-input').click()"
+                         class="cursor-pointer border border-dashed border-zinc-600 hover:border-indigo-400 transition-colors rounded-3xl px-6 py-7 flex flex-col items-center justify-center text-center">
+                        
+                        <div id="qr-placeholder">
+                            <i class="fa-solid fa-qrcode text-5xl text-zinc-600 mb-3"></i>
+                            <div class="font-semibold text-zinc-300">Upload QR Code</div>
+                            <div class="text-xs text-zinc-400 mt-1">PNG / JPG • Max 5MB</div>
+                        </div>
+                        
+                        <div id="qr-preview-container" class="hidden">
+                            <img id="qr-preview" class="qr-preview mx-auto rounded-2xl border border-zinc-700 shadow-md" alt="QR Preview">
+                            <div class="mt-3 text-xs flex items-center justify-center gap-x-1.5 text-emerald-300">
+                                <i class="fa-solid fa-check-circle"></i> 
+                                <span class="font-medium">QR Uploaded</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <input type="file" id="qr-input" accept="image/*" class="hidden" onchange="uploadQR(event)">
+                    
+                    <!-- Status Info -->
+                    <div class="mt-4 flex items-center gap-x-2 text-xs px-1">
+                        <div class="flex-1">
+                            <div class="flex justify-between text-xs mb-1 px-0.5">
+                                <span class="font-medium text-zinc-300">Ready to send</span>
+                            </div>
+                            <div id="status-bar" class="h-1.5 bg-zinc-700 rounded-full overflow-hidden">
+                                <div id="status-progress" 
+                                     class="transition-all h-1.5 w-0 bg-gradient-to-r from-indigo-400 to-violet-400 rounded-full"
+                                     style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Send Button -->
+                    <button onclick="sendToWhatsApp()" 
+                            class="whatsapp-btn mt-5 w-full flex items-center justify-center gap-x-3 py-[15px] font-extrabold text-lg transition-all bg-gradient-to-r from-emerald-400 to-teal-400 hover:from-emerald-300 hover:to-teal-300 text-emerald-950 shadow-lg shadow-emerald-900/30 rounded-3xl">
+                        <i class="fa-brands fa-whatsapp text-3xl"></i>
+                        <span class="font-extrabold tracking-tighter">SEND TO WHATSAPP</span>
+                    </button>
+                    
+                    <div class="text-center text-[10px] mt-3 px-3 text-zinc-500">
+                        Messages will be sent via WhatsApp Business API
+                    </div>
+                </div>
+            </div>
+            
+        </div>
+        
+    </div>
+    
+    <!-- Add Participant Modal -->
+    <div id="add-modal" onclick="hideAddModal()" class="hidden fixed inset-0 bg-black bg-opacity-70 flex items-end lg:items-center justify-center z-50">
+        <div onclick="event.stopImmediatePropagation()" class="bg-zinc-900 border border-zinc-700 w-full lg:w-[400px] lg:rounded-3xl lg:m-4 rounded-t-3xl p-6">
+            <div class="flex items-center justify-between mb-5">
+                <span class="font-semibold text-xl">Add Participant</span>
+                <button onclick="hideAddModal()" class="text-zinc-400 hover:text-white px-1"><i class="fa-solid fa-times fa-lg"></i></button>
+            </div>
+            
+            <div class="space-y-5">
+                <div>
+                    <label class="block text-xs font-semibold tracking-wider text-zinc-300 mb-1.5 px-1">FULL NAME</label>
+                    <input type="text" id="participant-name" class="w-full bg-zinc-800 border border-zinc-700 focus:border-indigo-400 transition-colors text-white placeholder:text-zinc-400 px-4 py-3 text-sm rounded-2xl" placeholder="John Doe">
+                </div>
+                
+                <div>
+                    <label class="block text-xs font-semibold tracking-wider text-zinc-300 mb-1.5 px-1">WHATSAPP NUMBER</label>
+                    <div class="flex items-center">
+                        <div class="px-4 bg-zinc-800 border border-zinc-700 text-zinc-400 h-[50px] flex items-center justify-center rounded-l-2xl text-sm font-medium">+91</div>
+                        <input type="tel" id="participant-phone" class="flex-1 bg-zinc-800 border border-zinc-700 border-l-0 focus:border-indigo-400 transition-colors text-white px-4 py-3 text-sm rounded-r-2xl" placeholder="9876543210">
+                    </div>
+                    <div class="text-[10px] px-1 pt-1 text-zinc-500">Include country code without +</div>
+                </div>
+                
+                <div>
+                    <label class="block text-xs font-semibold tracking-wider text-zinc-300 mb-1.5 px-1">AMOUNT TO PAY (₹)</label>
+                    <div class="relative">
+                        <div class="absolute left-4 top-3.5 text-zinc-400">₹</div>
+                        <input type="number" id="participant-amount" step="0.01" value="500" class="w-full bg-zinc-800 border border-zinc-700 focus:border-indigo-400 transition-colors text-white pl-8 px-4 py-3 text-sm rounded-2xl" placeholder="500">
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-x-3 mt-7">
+                <button onclick="hideAddModal()" 
+                        class="flex-1 transition-colors px-4 py-[13px] font-semibold text-sm border border-zinc-700 hover:bg-zinc-800 rounded-3xl">Cancel</button>
+                <button onclick="addParticipant()" 
+                        class="flex-1 transition-colors px-4 py-[13px] font-extrabold bg-white text-zinc-900 hover:bg-zinc-200 text-sm rounded-3xl">Add Participant</button>
+            </div>
+        </div>
+    </div>
+    
+    <script src="/static/script.js"></script>
+</body>
+</html>
